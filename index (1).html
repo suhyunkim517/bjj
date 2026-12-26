@@ -1,0 +1,179 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주짓수 자막</title>
+<style>:root{color-scheme:light dark}body{font-family:-apple-system,sans-serif;max-width:640px;margin:0 auto;padding:16px}
+input,button,video{width:100%;box-sizing:border-box;font-size:16px;margin:6px 0}input[type=checkbox]{width:auto}button{padding:12px}</style>
+<h2>주짓수 영상 한글 자막</h2>
+<input id="key" type="password" placeholder="Gemini API 키">
+<label>① 영상 선택<input id="file" type="file" accept="video/*"></label>
+<label><input id="test" type="checkbox" checked> 처음 5분만 테스트</label>
+<details><summary>주짓수 용어집 (한 줄에 영어=한국어)</summary><textarea id="terms" rows="12" style="width:100%;box-sizing:border-box;font-size:16px">guard=가드
+closed guard=클로즈드 가드
+half guard=하프가드
+knee shield=니실드
+butterfly guard=버터플라이 가드
+De La Riva=데라히바
+reverse De La Riva=리버스 데라히바
+spider guard=스파이더 가드
+lasso guard=라쏘 가드
+X guard=X가드
+single leg X=싱글렉X
+50/50=피프티피프티
+berimbolo=베림볼로
+mount=마운트
+side control=사이드 컨트롤
+north-south=노스사우스
+knee on belly=니온벨리
+back take=백 테이크
+turtle=터틀
+sweep=스윕
+guard pass=가드 패스
+knee cut=니컷
+toreando=토레안도
+leg drag=레그 드래그
+over-under pass=오버언더 패스
+stack pass=스택 패스
+underhook=언더훅
+overhook=오버훅
+crossface=크로스페이스
+frame=프레임
+grip=그립
+collar=깃
+sleeve=소매
+lapel=라펠
+hook=훅
+base=베이스
+posture=자세(포스처)
+shrimp=새우빼기
+bridge=브릿지
+armbar=암바
+triangle=트라이앵글
+kimura=기무라
+americana=아메리카나
+omoplata=오모플라타
+guillotine=길로틴
+rear naked choke=리어네이키드 초크
+bow and arrow choke=보우앤애로우 초크
+ankle lock=앵클락
+heel hook=힐훅
+raspagem=스윕
+passagem=패스
+meia guarda=하프가드
+pegada=그립
+quadril=골반
+K guard=K가드
+matrix=매트릭스
+crab ride=크랩 라이드
+kiss of the dragon=키스 오브 더 드래곤
+worm guard=웜가드
+waiter guard=웨이터 가드
+shin to shin=신투신
+collar sleeve guard=칼라 슬리브 가드
+ashi garami=아시가라미
+saddle=새들(411)
+outside ashi=아웃사이드 아시
+inside heel hook=인사이드 힐훅
+outside heel hook=아웃사이드 힐훅
+toe hold=토홀드
+kneebar=니바
+Aoki lock=아오키락
+body lock pass=바디락 패스
+smash pass=스매시 패스
+long step=롱스텝
+X pass=X패스
+headquarters=헤드쿼터 포지션
+reap=리핑
+inversion=인버전
+wrist control=손목 컨트롤
+Tainan Dalpra=타이난 달프라
+Diego Pato=디에고 파토
+Cole Abate=콜 아바테
+Andy Murasaki=앤디 무라사키
+Tommy Langaker=토미 랑가커
+Espen Mathiesen=에스펜 마티에센
+Joseph Chen=조셉 첸
+Gordon Ryan=고든 라이언
+Levi Jones-Leary=리바이 존스
+Mikey Musumeci=마이키 무스메시
+Caio Terra=카이오 테라
+Lucas Pinheiro=루카스 피네이로</textarea></details>
+<button id="go">② 자막 만들기</button>
+<p id="msg"></p>
+<video id="v" controls playsinline></video>
+<label>저장해 둔 자막 다시 불러오기<input id="load" type="file" accept=".srt"></label>
+<button id="save">자막 파일(SRT) 저장</button>
+<script type="module">
+const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
+let lines=[];
+try{$("key").value=localStorage.getItem("k")||"";const t=localStorage.getItem("t");if(t!==null)$("terms").value=t}catch{}
+$("terms").oninput=()=>{try{localStorage.setItem("t",$("terms").value)}catch{}};
+const stamp=(x,c)=>new Date(x*1000).toISOString().slice(11,23).replace(".",c);
+const cues=c=>lines.map((l,i)=>`${i+1}\n${stamp(l.start,c)} --> ${stamp(l.end,c)}\n${l.ko}\n`).join("\n");
+function show(){
+  $("v").querySelectorAll("track").forEach(t=>t.remove());
+  const t=document.createElement("track");
+  t.kind="subtitles";t.label="한국어";t.srclang="ko";t.default=true;
+  t.src=URL.createObjectURL(new Blob(["WEBVTT\n\n"+cues(".")],{type:"text/vtt"}));
+  $("v").append(t);t.track.mode="showing";
+}
+$("file").onchange=()=>{const f=$("file").files[0];if(f){lines=[];$("v").src=URL.createObjectURL(f);show()}};
+$("load").onchange=async()=>{
+  const sec=s=>s.trim().replace(",",".").split(":").reduce((a,b)=>a*60+Number(b),0);
+  const text=(await $("load").files[0].text()).replace(/\r/g,"");
+  lines=text.trim().split(/\n\n+/).map(b=>{const r=b.split("\n"),[a,z]=r[1].split("-->");return{start:sec(a),end:sec(z),ko:r.slice(2).join("\n")}});
+  show();say("자막을 불러왔어요.");
+};
+$("save").onclick=()=>{
+  if(!lines.length)return say("저장할 자막이 없어요.");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([cues(",")],{type:"text/plain"}));
+  a.download=($("file").files[0]?.name.replace(/\.\w+$/,"")||"subtitle")+".srt";a.click();
+};
+$("go").onclick=async()=>{
+  const f=$("file").files[0], key=$("key").value.trim();
+  if(!key||!f)return say("API 키와 영상을 먼저 넣어주세요.");
+  const total=$("v").duration;
+  if(!total)return say("영상 정보를 읽는 중이에요. 잠시 후 다시 눌러주세요.");
+  try{localStorage.setItem("k",key)}catch{}
+  $("go").disabled=true;
+  try{
+    try{await navigator.wakeLock?.request("screen")}catch{}
+    say("영상 올리는 중… 화면을 켜두세요.");
+    const {GoogleGenAI}=await import("https://cdn.jsdelivr.net/npm/@google/genai@1.29.0/+esm");
+    const ai=new GoogleGenAI({apiKey:key});
+    let up=await ai.files.upload({file:f,config:{mimeType:f.type||"video/mp4"}});
+    while(up.state==="PROCESSING"){say("구글에서 영상 처리 중…");await new Promise(r=>setTimeout(r,5000));up=await ai.files.get({name:up.name})}
+    if(up.state!=="ACTIVE")throw new Error("영상 처리 실패");
+    const end=$("test").checked?Math.min(300,total):total;
+    const ask=async req=>{
+      const models=["gemini-3.8-flash","gemini-3.8-flash","gemini-3.8-flash","gemini-3.5-flash","gemini-3.5-flash"];
+      for(let i=0;;i++){
+        try{return await ai.models.generateContent({...req,model:models[i]})}
+        catch(e){
+          if(i>=models.length-1||!/503|429|500|UNAVAILABLE|overloaded/i.test(e.message))throw e;
+          say(`서버가 붐벼요. ${(i+1)*15}초 뒤 자동으로 다시 시도 (${i+1}/${models.length-1})`);
+          await new Promise(r=>setTimeout(r,(i+1)*15000));
+        }
+      }
+    };
+    lines=[];
+    for(let a=0;a<end;a+=300){
+      const b=Math.min(a+300,end);
+      say(`번역 중 ${Math.round(a/60)}분 / ${Math.ceil(end/60)}분`);
+      const r=await ask({
+        contents:[{role:"user",parts:[
+          {fileData:{fileUri:up.uri,mimeType:up.mimeType},videoMetadata:{startOffset:`${Math.floor(a)}s`,endOffset:`${Math.ceil(b)}s`}},
+          {text:`브라질리언 주짓수 교본 영상이다. 이 구간의 모든 말을 듣고 한국어로 원문에 충실하게 직역하라.
+용어집(반드시 우선 적용): ${$("terms").value.replace(/\n/g,", ")}
+JSON 배열 [{"start":초,"end":초,"ko":"자막"}] 로만 답하라. 시간은 이 구간의 시작을 0으로 한 초 단위 숫자다. 자막 하나는 6초 이내로 한다.`}]}],
+        config:{responseMimeType:"application/json",mediaResolution:"MEDIA_RESOLUTION_LOW"}});
+      const got=JSON.parse(r.text);
+      const off=a>0&&got.length&&got[0].start>=a?0:a;
+      lines.push(...got.map(l=>({start:+l.start+off,end:+l.end+off,ko:l.ko})));
+      show();
+    }
+    say("완료! 영상의 자막 버튼으로 켜고 끌 수 있어요. SRT도 저장해 두세요.");
+  }catch(e){say("오류: "+e.message)}
+  $("go").disabled=false;
+};
+</script></html>
