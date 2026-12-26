@@ -7,6 +7,96 @@ input,button,video{width:100%;box-sizing:border-box;font-size:16px;margin:6px 0}
 <input id="key" type="password" placeholder="Gemini API 키">
 <label>① 영상 선택<input id="file" type="file" accept="video/*"></label>
 <label><input id="test" type="checkbox" checked> 처음 5분만 테스트</label>
+<details><summary>주짓수 용어집 (한 줄에 영어=한국어)</summary><textarea id="terms" rows="12" style="width:100%;box-sizing:border-box;font-size:16px">guard=가드
+closed guard=클로즈드 가드
+half guard=하프가드
+knee shield=니실드
+butterfly guard=버터플라이 가드
+De La Riva=데라히바
+reverse De La Riva=리버스 데라히바
+spider guard=스파이더 가드
+lasso guard=라쏘 가드
+X guard=X가드
+single leg X=싱글렉X
+50/50=피프티피프티
+berimbolo=베림볼로
+mount=마운트
+side control=사이드 컨트롤
+north-south=노스사우스
+knee on belly=니온벨리
+back take=백 테이크
+turtle=터틀
+sweep=스윕
+guard pass=가드 패스
+knee cut=니컷
+toreando=토레안도
+leg drag=레그 드래그
+over-under pass=오버언더 패스
+stack pass=스택 패스
+underhook=언더훅
+overhook=오버훅
+crossface=크로스페이스
+frame=프레임
+grip=그립
+collar=깃
+sleeve=소매
+lapel=라펠
+hook=훅
+base=베이스
+posture=자세(포스처)
+shrimp=새우빼기
+bridge=브릿지
+armbar=암바
+triangle=트라이앵글
+kimura=기무라
+americana=아메리카나
+omoplata=오모플라타
+guillotine=길로틴
+rear naked choke=리어네이키드 초크
+bow and arrow choke=보우앤애로우 초크
+ankle lock=앵클락
+heel hook=힐훅
+raspagem=스윕
+passagem=패스
+meia guarda=하프가드
+pegada=그립
+quadril=골반
+K guard=K가드
+matrix=매트릭스
+crab ride=크랩 라이드
+kiss of the dragon=키스 오브 더 드래곤
+worm guard=웜가드
+waiter guard=웨이터 가드
+shin to shin=신투신
+collar sleeve guard=칼라 슬리브 가드
+ashi garami=아시가라미
+saddle=새들(411)
+outside ashi=아웃사이드 아시
+inside heel hook=인사이드 힐훅
+outside heel hook=아웃사이드 힐훅
+toe hold=토홀드
+kneebar=니바
+Aoki lock=아오키락
+body lock pass=바디락 패스
+smash pass=스매시 패스
+long step=롱스텝
+X pass=X패스
+headquarters=헤드쿼터 포지션
+reap=리핑
+inversion=인버전
+wrist control=손목 컨트롤
+Tainan Dalpra=타이난 달프라
+Diego Pato=디에고 파토
+Cole Abate=콜 아바테
+Andy Murasaki=앤디 무라사키
+Tommy Langaker=토미 랑가커
+Espen Mathiesen=에스펜 마티에센
+Joseph Chen=조셉 첸
+Gordon Ryan=고든 라이언
+Levi Jones-Leary=리바이 존스
+Mikey Musumeci=마이키 무스메시
+Caio Terra=카이오 테라
+Lucas Pinheiro=루카스 피네이로</textarea></details>
 <button id="go">② 자막 만들기</button>
 <p id="msg"></p>
 <video id="v" controls playsinline></video>
@@ -15,7 +105,8 @@ input,button,video{width:100%;box-sizing:border-box;font-size:16px;margin:6px 0}
 <script type="module">
 const $=id=>document.getElementById(id), say=t=>$("msg").textContent=t;
 let lines=[];
-try{$("key").value=localStorage.getItem("k")||""}catch{}
+try{$("key").value=localStorage.getItem("k")||"";const t=localStorage.getItem("t");if(t!==null)$("terms").value=t}catch{}
+$("terms").oninput=()=>{try{localStorage.setItem("t",$("terms").value)}catch{}};
 const stamp=(x,c)=>new Date(x*1000).toISOString().slice(11,23).replace(".",c);
 const cues=c=>lines.map((l,i)=>`${i+1}\n${stamp(l.start,c)} --> ${stamp(l.end,c)}\n${l.ko}\n`).join("\n");
 function show(){
@@ -62,7 +153,7 @@ $("go").onclick=async()=>{
         contents:[{role:"user",parts:[
           {fileData:{fileUri:up.uri,mimeType:up.mimeType},videoMetadata:{startOffset:`${Math.floor(a)}s`,endOffset:`${Math.ceil(b)}s`}},
           {text:`브라질리언 주짓수 교본 영상이다. 이 구간의 모든 말을 듣고 한국어로 원문에 충실하게 직역하라.
-용어: knee shield=니실드, knee cut=니컷, half guard=하프가드, guard=가드, mount=마운트, side control=사이드 컨트롤, sweep=스윕, pass=패스, underhook=언더훅, frame=프레임, grip=그립, armbar=암바, triangle=트라이앵글.
+용어집(반드시 우선 적용): ${$("terms").value.replace(/\n/g,", ")}
 JSON 배열 [{"start":초,"end":초,"ko":"자막"}] 로만 답하라. 시간은 이 구간의 시작을 0으로 한 초 단위 숫자다. 자막 하나는 6초 이내로 한다.`}]}],
         config:{responseMimeType:"application/json",mediaResolution:"MEDIA_RESOLUTION_LOW"}});
       const got=JSON.parse(r.text);
